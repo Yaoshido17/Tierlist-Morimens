@@ -105,7 +105,86 @@
       document.querySelector('#import-project').addEventListener('click',()=>projectFile.click());projectFile.addEventListener('change',async()=>{const file=projectFile.files[0];projectFile.value='';if(!file)return;try{const parsed=JSON.parse(await file.text());if(!parsed||!Array.isArray(parsed.pool)||!Array.isArray(parsed.tiers))throw new Error('Formato inválido');const all=[...parsed.pool,...parsed.tiers.flatMap(t=>Array.isArray(t.items)?t.items:[])];if(all.some(item=>typeof item.src!=='string'||(!item.src.startsWith('data:image/')&&!item.src.startsWith('gallery/'))))throw new Error('El archivo no contiene imágenes compatibles');state={version:1,pool:parsed.pool.map(cleanItem),tiers:TIERS.map(info=>({id:info.id,items:(parsed.tiers.find(t=>t.id===info.id)?.items||[]).map(cleanItem)})),hiddenGallery:Array.isArray(parsed.hiddenGallery)?parsed.hiddenGallery.map(String):[]};selectedId=null;render();save();tell('Proyecto importado.');}catch(error){tell(error.message==='Formato inválido'||error.message.includes('imágenes')?error.message:'No se pudo abrir el proyecto.');}});
       function cleanItem(item){return{id:String(item.id||('img-'+Date.now()+'-'+Math.random().toString(36).slice(2))),name:String(item.name||'').slice(0,48),src:item.src};}
       function download(blob,name){const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
-      async function exportPng(){const button=document.querySelector('#export-image');button.disabled=true;button.textContent='Preparando imagen…';try{const width=1440,pad=42,labelWidth=260,itemWidth=104,itemHeight=112,gap=10,columns=Math.max(1,Math.floor((width-pad*2-labelWidth-24)/(itemWidth+gap)));let height=205;const layouts=[];for(const info of TIERS){const tier=tierById(info.id),lines=Math.max(1,Math.ceil(tier.items.length/columns)),rowHeight=Math.max(118,lines*(itemHeight+gap)+20);layouts.push({info,tier,rowHeight});height+=rowHeight;}height+=pad;const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.fillStyle='#0b100f';ctx.fillRect(0,0,width,height);const back=ctx.createLinearGradient(0,0,width,height);back.addColorStop(0,'#17231f');back.addColorStop(1,'#0b100f');ctx.fillStyle=back;ctx.fillRect(0,0,width,170);ctx.fillStyle='#75d7c2';ctx.font='700 13px system-ui';ctx.letterSpacing='3px';ctx.fillText('MORIMENS · TIER LIST MAKER',pad,pad+4);ctx.fillStyle='#f1f0e9';ctx.font='500 44px Georgia';ctx.letterSpacing='0';ctx.fillText('Mi tier list',pad,pad+62);ctx.fillStyle='#acb7b1';ctx.font='14px system-ui';ctx.fillText(new Date().toLocaleDateString('es-CO',{year:'numeric',month:'long',day:'numeric'}),pad,pad+92);let y=160;for(const {info,tier,rowHeight} of layouts){ctx.fillStyle='#111715';ctx.fillRect(pad,y,width-pad*2,rowHeight-1);ctx.fillStyle=info.color;ctx.fillRect(pad,y,labelWidth,rowHeight-1);ctx.fillStyle=info.ink;ctx.font='700 31px system-ui';ctx.fillText(info.id,pad+18,y+43);let loaded=0;for(let i=0;i<tier.items.length;i++){const item=tier.items[i],col=i%columns,line=Math.floor(i/columns),x=pad+labelWidth+14+col*(itemWidth+gap),iy=y+10+line*(itemHeight+gap);ctx.fillStyle='#1a2420';ctx.fillRect(x,iy,itemWidth,itemHeight);ctx.strokeStyle='#40544a';ctx.strokeRect(x+.5,iy+.5,itemWidth-1,itemHeight-1);try{const img=new Image();img.src=item.src;await img.decode();const scale=Math.min((itemWidth-12)/img.width,(itemHeight-30)/img.height);const w=img.width*scale,h=img.height*scale;ctx.drawImage(img,x+(itemWidth-w)/2,iy+5+(itemHeight-31-h)/2,w,h);loaded++;}catch{}ctx.fillStyle='#dbe4de';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(item.name.slice(0,19),x+itemWidth/2,iy+itemHeight-9);ctx.textAlign='left';}if(!tier.items.length){ctx.fillStyle='#738079';ctx.font='12px system-ui';ctx.fillText('Sin imágenes en este nivel',pad+labelWidth+18,y+37);}y+=rowHeight;}ctx.fillStyle='#7e8a83';ctx.font='11px system-ui';ctx.fillText('Creada con Tierlist Morimens',pad,height-20);canvas.toBlob(blob=>{if(blob){download(blob,'tierlist-morimens.png');tell('Tier list exportada como imagen.');}else tell('No se pudo crear el PNG.');},'image/png');}catch(error){console.error(error);tell('No se pudo exportar. Prueba con menos imágenes.');}finally{button.disabled=false;button.textContent='↓ Exportar PNG';}}
+      async function exportPng(){
+        const button=document.querySelector('#export-image');
+        button.disabled=true;
+        button.textContent='Preparando imagen…';
+        try{
+          const width=1440,pad=32,labelWidth=104,itemWidth=136,itemHeight=148,gap=10;
+          const columns=Math.max(1,Math.floor((width-pad*2-labelWidth-24)/(itemWidth+gap)));
+          let height=pad;
+          const layouts=[];
+          for(const info of TIERS){
+            const tier=tierById(info.id);
+            const lines=Math.max(1,Math.ceil(tier.items.length/columns));
+            const rowHeight=Math.max(158,lines*(itemHeight+gap)+20);
+            layouts.push({info,tier,rowHeight});
+            height+=rowHeight;
+          }
+          height+=pad;
+          const canvas=document.createElement('canvas');
+          canvas.width=width;
+          canvas.height=height;
+          const ctx=canvas.getContext('2d');
+          ctx.fillStyle='#0b100f';
+          ctx.fillRect(0,0,width,height);
+          const back=ctx.createLinearGradient(0,0,width,height);
+          back.addColorStop(0,'#17231f');
+          back.addColorStop(1,'#0b100f');
+          ctx.fillStyle=back;
+          ctx.fillRect(0,0,width,height);
+          let y=pad;
+          for(const {info,tier,rowHeight} of layouts){
+            ctx.fillStyle='#111715';
+            ctx.fillRect(pad,y,width-pad*2,rowHeight-1);
+            ctx.fillStyle=info.color;
+            ctx.fillRect(pad,y,labelWidth,rowHeight-1);
+            ctx.fillStyle=info.ink;
+            ctx.font='700 32px system-ui';
+            ctx.textAlign='center';
+            ctx.fillText(info.id,pad+labelWidth/2,y+rowHeight/2+11);
+            ctx.textAlign='left';
+            for(let i=0;i<tier.items.length;i++){
+              const item=tier.items[i];
+              const col=i%columns,line=Math.floor(i/columns);
+              const x=pad+labelWidth+14+col*(itemWidth+gap),iy=y+10+line*(itemHeight+gap);
+              ctx.fillStyle='#1a2420';
+              ctx.fillRect(x,iy,itemWidth,itemHeight);
+              ctx.strokeStyle='#40544a';
+              ctx.strokeRect(x+.5,iy+.5,itemWidth-1,itemHeight-1);
+              try{
+                const img=new Image();
+                img.src=item.src;
+                await img.decode();
+                const scale=Math.min((itemWidth-12)/img.width,(itemHeight-30)/img.height);
+                const w=img.width*scale,h=img.height*scale;
+                ctx.drawImage(img,x+(itemWidth-w)/2,iy+5+(itemHeight-31-h)/2,w,h);
+              }catch{}
+              ctx.fillStyle='#dbe4de';
+              ctx.font='11px system-ui';
+              ctx.textAlign='center';
+              ctx.fillText(item.name.slice(0,21),x+itemWidth/2,iy+itemHeight-9);
+              ctx.textAlign='left';
+            }
+            if(!tier.items.length){
+              ctx.fillStyle='#738079';
+              ctx.font='12px system-ui';
+              ctx.fillText('Sin imágenes en este nivel',pad+labelWidth+18,y+37);
+            }
+            y+=rowHeight;
+          }
+          canvas.toBlob(blob=>{
+            if(blob){download(blob,'tierlist-morimens.png');tell('Tier list exportada como imagen.');}
+            else tell('No se pudo crear el PNG.');
+          },'image/png');
+        }catch(error){
+          console.error(error);
+          tell('No se pudo exportar. Prueba con menos imágenes.');
+        }finally{
+          button.disabled=false;
+          button.textContent='↓ Exportar PNG';
+        }
+      }
       document.querySelector('#export-image').addEventListener('click',exportPng);
       document.addEventListener('click',event=>{const remove=event.target.closest('[data-remove-image]');if(remove){const id=remove.dataset.removeImage;if(galleryIds.has(id)&&!state.hiddenGallery.includes(id))state.hiddenGallery.push(id);removeFromAll(id);if(selectedId===id)selectedId=null;render();save();return;}const itemElement=event.target.closest('.image-card');if(itemElement){const id=itemElement.dataset.imageId;if(itemElement.dataset.location==='pool'){selectedId=selectedId===id?null:id;render();}else moveToPool(id);return;}const zone=event.target.closest('.tier-dropzone');if(zone&&selectedId){moveToTier(selectedId,zone.dataset.tier);return;}});
       document.addEventListener('keydown',event=>{const item=event.target.closest('.image-card');if(item&&(event.key==='Enter'||event.key===' ')){event.preventDefault();if(item.dataset.location==='pool'){selectedId=selectedId===item.dataset.imageId?null:item.dataset.imageId;render();}else moveToPool(item.dataset.imageId);return;}const zone=event.target.closest('.tier-dropzone');if(zone&&selectedId&&(event.key==='Enter'||event.key===' ')){event.preventDefault();moveToTier(selectedId,zone.dataset.tier);}});
