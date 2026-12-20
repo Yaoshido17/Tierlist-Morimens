@@ -133,7 +133,7 @@
           Object.assign(tier,{name,color,ink:readableInk(color)});
         }else{
           const id='custom-'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));
-          state.tiers.push({id,name,color,ink:readableInk(color),items:[]});
+          state.tiers.unshift({id,name,color,ink:readableInk(color),items:[]});
         }
         editor.close();render();save();
       });
