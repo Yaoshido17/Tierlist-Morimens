@@ -66,6 +66,7 @@
   <script>
     (()=>{
       const TIERS=[
+        {id:'Gogier',color:'#d9a6ef',ink:'#24132d'},
         {id:'SS',color:'#111111',ink:'#ffffff'},
         {id:'S',color:'#c32424',ink:'#ffffff'},
         {id:'A',color:'#ffad62',ink:'#1b1711'},
@@ -110,7 +111,7 @@
         button.disabled=true;
         button.textContent='Preparando imagen…';
         try{
-          const width=1440,pad=32,labelWidth=104,itemWidth=136,itemHeight=148,gap=10;
+          const width=1440,pad=32,labelWidth=132,itemWidth=136,itemHeight=148,gap=10;
           const columns=Math.max(1,Math.floor((width-pad*2-labelWidth-24)/(itemWidth+gap)));
           let height=pad;
           const layouts=[];

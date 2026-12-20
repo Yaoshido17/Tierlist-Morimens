@@ -4,7 +4,7 @@ Creador sencillo de tier lists para Morimens, construido como una página estát
 
 ## Funciones
 
-- Ocho niveles: SS, S, A, B, C, D, E y F, con colores y descripciones.
+- Nueve niveles: Gogier, SS, S, A, B, C, D, E y F, con colores propios.
 - Galería inicial con imágenes de personajes incluida en el repositorio.
 - Carga varias imágenes desde el dispositivo; también se pueden soltar en el depósito.
 - Ordena las imágenes arrastrándolas o tocándolas en celular.
